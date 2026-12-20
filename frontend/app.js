@@ -2240,119 +2240,134 @@ function buildTransistor() {
   const labels = [];
   const clickables = [];
 
-  // Bulk crystalline silicon substrate with true recessed Source & Drain trenches
-  const subMat = phys(0x46566a, {
-    roughness: 0.44, metalness: 0.34,
-    clearcoat: 0.32, clearcoatRoughness: 0.28,
-    normalMap: SILICON_MICRO.normalMap, normalScale: new THREE.Vector2(0.14, 0.14),
+  // Bulk crystalline silicon wafer substrate (y: -1.75 .. 0.0) with true deep
+  // recessed Source (z: -3.65..-1.35) & Drain (z: +1.35..+3.65) trenches carved
+  // cleanly into the top surface (recessed down to y = -0.68).
+  const subMat = phys(0x445468, {
+    roughness: 0.46, metalness: 0.30,
+    clearcoat: 0.25, clearcoatRoughness: 0.30,
+    normalMap: SILICON_MICRO.normalMap, normalScale: new THREE.Vector2(0.16, 0.16),
   });
-  const subBottom = box(14.0, 1.12, 9.0, subMat);
-  subBottom.position.set(0, -1.14, 0); // y: -1.70 .. -0.58
+  const subBottom = box(14.0, 1.07, 9.0, subMat);
+  subBottom.position.set(0, -1.215, 0); // y: -1.75 .. -0.68
   g.add(subBottom);
 
   function subDeck(x, z, w, d) {
-    const m = box(w, 0.58, d, subMat);
-    m.position.set(x, -0.29, z); // y: -0.58 .. 0.0
+    const m = box(w, 0.68, d, subMat);
+    m.position.set(x, -0.34, z); // y: -0.68 .. 0.0
     g.add(m);
   }
-  // Left & right full-length substrate shoulders outside x = +/-2.35
-  subDeck(-4.675, 0, 4.65, 9.0);
-  subDeck(4.675, 0, 4.65, 9.0);
-  // Central channel body between the Source (-3.55..-1.25) and Drain (+1.25..+3.55) trenches
-  subDeck(0, 0, 4.70, 2.50);
-  // Outer rear & front substrate rims beyond z = +/-3.55
-  subDeck(0, -4.025, 4.70, 0.95);
-  subDeck(0, 4.025, 4.70, 0.95);
+  // Left & right full-length substrate shoulders outside x = +/-2.55
+  subDeck(-4.775, 0, 4.45, 9.0);
+  subDeck(4.775, 0, 4.45, 9.0);
+  // Central channel body between the Source & Drain recessed trenches
+  subDeck(0, 0, 5.10, 2.70); // z: -1.35 .. +1.35
+  // Outer rear & front substrate rims beyond z = +/-3.65
+  subDeck(0, -4.075, 5.10, 0.85);
+  subDeck(0, 4.075, 5.10, 0.85);
 
-  // Shallow Trench Isolation (STI) dielectric oxide pad on the central channel deck
-  const stiMat = phys(0x2c425a, { roughness: 0.32, metalness: 0.15, clearcoat: 0.6, clearcoatRoughness: 0.18 });
-  const sti = box(4.8, 0.06, 2.3, stiMat);
-  sti.position.set(0, 0.03, 0); // top at y = 0.06
+  // Shallow Trench Isolation (STI) oxide bed flush on the central channel deck
+  const stiMat = phys(0x283e56, { roughness: 0.34, metalness: 0.14, clearcoat: 0.55, clearcoatRoughness: 0.20 });
+  const sti = box(5.10, 0.04, 2.70, stiMat);
+  sti.position.set(0, 0.02, 0); // y: 0.0 .. 0.04
   g.add(sti);
-  labels.push({ text: 'Substrate', pos: new THREE.Vector3(4.9, 0.35, 3.2) });
+  labels.push({ text: 'Substrate', pos: new THREE.Vector3(5.0, 0.35, 3.2) });
 
-  // Recessed doped Source & Drain pockets sitting inside the substrate trenches
-  const srcMat = phys(0x1d968a, {
-    metalness: 0.28, roughness: 0.46, clearcoat: 0.38, clearcoatRoughness: 0.25,
-    normalMap: SILICON_MICRO.normalMap, normalScale: new THREE.Vector2(0.12, 0.12),
+  // Recessed epitaxial Source & Drain doped pockets seated INSIDE the carved
+  // substrate trenches (top recessed to y = -0.16 so all 4 vertical substrate
+  // trench walls stay deeply visible — zero raised bumps!).
+  const srcMat = phys(0x1b968a, {
+    metalness: 0.24, roughness: 0.50, clearcoat: 0.32, clearcoatRoughness: 0.28,
+    normalMap: SILICON_MICRO.normalMap, normalScale: new THREE.Vector2(0.14, 0.14),
   });
   const drnMat = phys(0xc95438, {
-    metalness: 0.28, roughness: 0.46, clearcoat: 0.38, clearcoatRoughness: 0.25,
-    normalMap: SILICON_MICRO.normalMap, normalScale: new THREE.Vector2(0.12, 0.12),
+    metalness: 0.24, roughness: 0.50, clearcoat: 0.32, clearcoatRoughness: 0.28,
+    normalMap: SILICON_MICRO.normalMap, normalScale: new THREE.Vector2(0.14, 0.14),
   });
-  const srcPocket = box(4.64, 0.48, 2.24, srcMat);
-  srcPocket.position.set(0, -0.32, -2.40); // y: -0.56 .. -0.08
+  const srcPocket = box(5.08, 0.52, 2.28, srcMat);
+  srcPocket.position.set(0, -0.42, -2.50); // y: -0.68 .. -0.16
   g.add(srcPocket);
-  const drnPocket = box(4.64, 0.48, 2.24, drnMat);
-  drnPocket.position.set(0, -0.32, 2.40);  // y: -0.56 .. -0.08
+  const drnPocket = box(5.08, 0.52, 2.28, drnMat);
+  drnPocket.position.set(0, -0.42, 2.50);  // y: -0.68 .. -0.16
   g.add(drnPocket);
 
-  // Thin, high-aspect-ratio crystalline Silicon Fins with subtle wafer iridescence
-  const finXs = [-1.5, 0, 1.5];
-  const finW = 0.24;
+  // Three thin, high-aspect-ratio (12:1) crystalline silicon fins built as an
+  // exact stepped YZ profile so each fin meets the central STI deck (y = 0.04)
+  // and drops cleanly down onto the recessed S/D pockets (y = -0.16) with ZERO
+  // gap and ZERO substrate interpenetration.
+  const finXs = [-1.65, 0, 1.65];
+  const finW = 0.20;
   const finHalf = finW / 2;
-  const finH = 2.42;
-  const finLen = 6.30;
-  const finMat = phys(0x96acc2, {
+  const finTop = 2.38;
+  const finEndZ = 3.20;
+  const trenchZ = 1.35;
+
+  const finProfile = new THREE.Shape();
+  // Drawn in YZ plane (shape X = world Z, shape Y = world Y), then rotated +90 deg Y
+  finProfile.moveTo(-finEndZ, -0.16);
+  finProfile.lineTo(-trenchZ, -0.16);
+  finProfile.lineTo(-trenchZ, 0.04);
+  finProfile.lineTo(trenchZ, 0.04);
+  finProfile.lineTo(trenchZ, -0.16);
+  finProfile.lineTo(finEndZ, -0.16);
+  finProfile.lineTo(finEndZ, finTop);
+  finProfile.lineTo(-finEndZ, finTop);
+  finProfile.closePath();
+
+  const finGeo = new THREE.ExtrudeGeometry(finProfile, { depth: finW, bevelEnabled: false });
+  finGeo.translate(0, 0, -finHalf);
+  finGeo.rotateY(-Math.PI / 2); // maps shape-X -> +world Z, extrude-Z -> +world X
+  const finMat = phys(0x98aec4, {
     metalness: 0.62, roughness: 0.24,
-    clearcoat: 0.62, clearcoatRoughness: 0.14,
-    iridescence: 0.42, iridescenceIOR: 1.85, iridescenceThicknessRange: [180, 420],
+    clearcoat: 0.58, clearcoatRoughness: 0.14,
+    iridescence: 0.40, iridescenceIOR: 1.85, iridescenceThicknessRange: [180, 420],
   });
-  const finGeo = createBevelBoxGeo(finW, finH, finLen, 0.022);
   for (const fx of finXs) {
     const fin = new THREE.Mesh(finGeo, finMat);
-    fin.position.set(fx, finH / 2, 0);
+    fin.position.set(fx, 0, 0);
     fin.userData.goTo = 'atoms';
     g.add(fin);
     clickables.push(fin);
   }
-  labels.push({ text: 'Fin (channel)', pos: new THREE.Vector3(-1.5, 2.85, 2.2) });
+  labels.push({ text: 'Fin (channel)', pos: new THREE.Vector3(-1.65, 2.85, 2.25) });
 
-  // Epitaxial raised Source/Drain collars hugging the fin ends inside the S/D zones
-  // (authentic faceted diamond cross-section merging fins into the recessed pockets)
-  const epiShape = new THREE.Shape();
-  epiShape.moveTo(-0.34, 0.0);
-  epiShape.lineTo(0.34, 0.0);
-  epiShape.lineTo(0.42, 0.36);
-  epiShape.lineTo(0.18, 0.80);
-  epiShape.lineTo(-0.18, 0.80);
-  epiShape.lineTo(-0.42, 0.36);
-  epiShape.closePath();
-  const epiGeo = new THREE.ExtrudeGeometry(epiShape, { depth: 1.65, bevelEnabled: false });
-  epiGeo.translate(0, 0, -1.65 / 2);
+  // Subtle recessed epitaxial merge collars seated cleanly INSIDE the recessed
+  // S/D trench (y = -0.16 .. -0.02, completely below the y = 0 wafer rim!)
+  const epiGeo = createBevelBoxGeo(0.46, 0.14, 1.82, 0.03);
   for (const fx of finXs) {
     const epiS = new THREE.Mesh(epiGeo, srcMat);
-    epiS.position.set(fx, -0.08, -2.35);
+    epiS.position.set(fx, -0.09, -2.30);
     g.add(epiS);
     const epiD = new THREE.Mesh(epiGeo, drnMat);
-    epiD.position.set(fx, -0.08, 2.35);
+    epiD.position.set(fx, -0.09, 2.30);
     g.add(epiD);
   }
-  labels.push({ text: 'Source', pos: new THREE.Vector3(3.0, 0.45, -2.4) });
-  labels.push({ text: 'Drain', pos: new THREE.Vector3(2.9, 0.45, 2.4) });
+  labels.push({ text: 'Source', pos: new THREE.Vector3(3.15, 0.35, -2.50) });
+  labels.push({ text: 'Drain', pos: new THREE.Vector3(3.15, 0.35, 2.50) });
 
-  // Conformal High-k Gate Oxide wrapping all three exposed sides of every fin
-  // (slightly longer in Z than the metal gate so the translucent dielectric sheath
-  // is clearly visible along both edges of the gate)
-  const stiTop = 0.06;
-  const oxT = 0.11;
-  const eps = 0.006;
+  // Conformal High-k Gate Dielectric (HfO2 liner) wrapping all THREE exposed
+  // faces (left, top, right) of every silicon fin and bridging the STI valleys.
+  // Extends 0.24 units beyond the metal gate on both +Z and -Z faces so the
+  // 3-sided conformal U-sheath around every fin is immediately unmistakable.
+  const stiTop = 0.04;
+  const oxT = 0.085;
+  const eps = 0.005;
   const oxInHalf = finHalf + eps;
-  const oxInTop = finH + eps;
+  const oxInTop = finTop + eps;
   const oxOutHalf = oxInHalf + oxT;
   const oxOutTop = oxInTop + oxT;
   const oxFloorTop = stiTop + oxT;
 
   const oxShape = new THREE.Shape();
-  oxShape.moveTo(-2.35, stiTop);
+  oxShape.moveTo(-2.45, stiTop);
   for (const fx of finXs) {
     oxShape.lineTo(fx - oxInHalf, stiTop);
     oxShape.lineTo(fx - oxInHalf, oxInTop);
     oxShape.lineTo(fx + oxInHalf, oxInTop);
     oxShape.lineTo(fx + oxInHalf, stiTop);
   }
-  oxShape.lineTo(2.35, stiTop);
-  oxShape.lineTo(2.35, oxFloorTop);
+  oxShape.lineTo(2.45, stiTop);
+  oxShape.lineTo(2.45, oxFloorTop);
   for (let i = finXs.length - 1; i >= 0; i--) {
     const fx = finXs[i];
     oxShape.lineTo(fx + oxOutHalf, oxFloorTop);
@@ -2360,110 +2375,137 @@ function buildTransistor() {
     oxShape.lineTo(fx - oxOutHalf, oxOutTop);
     oxShape.lineTo(fx - oxOutHalf, oxFloorTop);
   }
-  oxShape.lineTo(-2.35, oxFloorTop);
+  oxShape.lineTo(-2.45, oxFloorTop);
   oxShape.closePath();
 
-  const oxLen = 1.82;
+  const oxLen = 2.04;
   const oxGeo = new THREE.ExtrudeGeometry(oxShape, { depth: oxLen, bevelEnabled: false });
   oxGeo.translate(0, 0, -oxLen / 2);
   const oxMat = new THREE.MeshPhysicalMaterial({
-    color: 0x76d4ff,
+    color: 0x4cc8ff,
     transparent: true,
-    opacity: 0.48,
-    roughness: 0.08,
+    opacity: 0.58,
+    roughness: 0.14,
     metalness: 0.05,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.08,
     ior: 2.0,
-    reflectivity: 0.95,
+    reflectivity: 0.85,
     depthWrite: false,
   });
   g.add(new THREE.Mesh(oxGeo, oxMat));
-  labels.push({ text: 'Gate oxide', pos: new THREE.Vector3(2.65, 1.55, 0.95) });
+  const oxEdges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(oxGeo, 35),
+    new THREE.LineBasicMaterial({ color: 0x9ae8ff, transparent: true, opacity: 0.65 })
+  );
+  g.add(oxEdges);
+  labels.push({ text: 'Gate oxide', pos: new THREE.Vector3(2.25, 1.95, 1.12) });
 
-  // Fully Conformal Metal Gate wrapping over the gate oxide on all 3 sides of every fin
+  // True Conformal Replacement Metal Gate (RMG): sleek 0.17-thick brushed
+  // tungsten/TiN shell tightly wrapping left, top, and right of all three fins
+  // and bridging across the valleys cleanly so the tri-gate wrap reads
+  // unmistakably from every angle without chunky towers or white blowout.
   const gFloor = oxFloorTop + eps;
-  const gHalf = oxOutHalf + eps;
-  const gFinTop = oxOutTop + eps;
-  const gateTopY = 3.10;
+  const gInHalf = oxOutHalf + eps;
+  const gInTop = oxOutTop + eps;
+  const rmgT = 0.17;
+  const gOutHalf = gInHalf + rmgT;
+  const gOutTop = gInTop + rmgT;
+  const gValleyTop = gFloor + rmgT;
 
   const gateShape = new THREE.Shape();
-  gateShape.moveTo(-2.42, gFloor);
+  gateShape.moveTo(-2.50, gFloor);
   for (const fx of finXs) {
-    gateShape.lineTo(fx - gHalf, gFloor);
-    gateShape.lineTo(fx - gHalf, gFinTop);
-    gateShape.lineTo(fx + gHalf, gFinTop);
-    gateShape.lineTo(fx + gHalf, gFloor);
+    gateShape.lineTo(fx - gInHalf, gFloor);
+    gateShape.lineTo(fx - gInHalf, gInTop);
+    gateShape.lineTo(fx + gInHalf, gInTop);
+    gateShape.lineTo(fx + gInHalf, gFloor);
   }
-  gateShape.lineTo(2.42, gFloor);
-  gateShape.lineTo(2.42, gateTopY);
-  gateShape.lineTo(-2.42, gateTopY);
+  gateShape.lineTo(2.50, gFloor);
+  gateShape.lineTo(2.50, gValleyTop);
+  for (let i = finXs.length - 1; i >= 0; i--) {
+    const fx = finXs[i];
+    gateShape.lineTo(fx + gOutHalf, gValleyTop);
+    gateShape.lineTo(fx + gOutHalf, gOutTop);
+    gateShape.lineTo(fx - gOutHalf, gOutTop);
+    gateShape.lineTo(fx - gOutHalf, gValleyTop);
+  }
+  gateShape.lineTo(-2.50, gValleyTop);
   gateShape.closePath();
 
   const gateLen = 1.56;
   const gateGeo = new THREE.ExtrudeGeometry(gateShape, { depth: gateLen, bevelEnabled: false });
   gateGeo.translate(0, 0, -gateLen / 2);
-  const gateMat = phys(0xc2ccd8, {
-    metalness: 0.92, roughness: 0.42,
+  const gateMat = phys(0x7c8a9e, {
+    metalness: 0.84, roughness: 0.48,
+    anisotropy: 0.72, anisotropyRotation: 0,
     roughnessMap: BRUSHED_METAL.roughnessMap, normalMap: BRUSHED_METAL.normalMap,
-    normalScale: new THREE.Vector2(0.24, 0.24),
-    clearcoat: 0.22,
-    emissive: ACCENT, emissiveIntensity: 0.07,
+    normalScale: new THREE.Vector2(0.26, 0.26),
+    emissive: ACCENT, emissiveIntensity: 0.04,
   });
   g.add(new THREE.Mesh(gateGeo, gateMat));
+  // Subtle crisp rim edges on the conformal RMG shell so all 3 fin wraps pop cleanly
+  const gateEdges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(gateGeo, 35),
+    new THREE.LineBasicMaterial({ color: 0xb8c8dc, transparent: true, opacity: 0.32 })
+  );
+  g.add(gateEdges);
 
-  // Brushed metallic gate top contact strap
-  const gateCap = bevelBox(4.84, 0.14, 1.32, phys(0x9ca8b8, {
-    metalness: 0.92, roughness: 0.36,
+  // Sleek Gate Contact Via on the far-right landing flange (x = +2.36) kept low
+  // so it never occludes the conformal oxide/gate profile of Fin 3.
+  const gateViaMat = phys(0x8896aa, {
+    metalness: 0.86, roughness: 0.42, anisotropy: 0.6,
     roughnessMap: BRUSHED_METAL.roughnessMap,
-  }), 0.03);
-  gateCap.position.set(0, gateTopY + 0.06, 0);
-  g.add(gateCap);
-  labels.push({ text: 'Gate', pos: new THREE.Vector3(0, 3.85, 0) });
-
-  // Brushed Copper M0 local trench contacts + V0 vertical contact vias on Source & Drain
-  const cuMat = phys(0xb87035, {
-    metalness: 0.9, roughness: 0.42,
-    roughnessMap: BRUSHED_METAL.roughnessMap, normalMap: BRUSHED_METAL.normalMap,
-    normalScale: new THREE.Vector2(0.22, 0.22),
-    clearcoat: 0.25,
   });
-  for (const cz of [-2.60, 2.60]) {
-    const bar = bevelBox(3.9, 0.38, 0.62, cuMat, 0.04);
-    bar.position.set(0, 0.88, cz);
+  const gateVia = cyl(0.14, 0.14, 0.78, gateViaMat, 18);
+  gateVia.position.set(2.34, gValleyTop + 0.39, -0.35);
+  const gatePad = bevelBox(0.38, 0.10, 0.38, gateViaMat, 0.02);
+  gatePad.position.set(2.34, gValleyTop + 0.80, -0.35);
+  g.add(gateVia, gatePad);
+  labels.push({ text: 'Gate', pos: new THREE.Vector3(0, 3.25, 0) });
+
+  // Brushed Copper M0 local trench contacts seated cleanly inside the recessed
+  // S/D pockets flush against the outer fin tips (z = +/-3.36) — tuned metallic
+  // roughness so there is zero white specular blowout on the horizontal bar.
+  const cuMat = phys(0x9e5826, {
+    metalness: 0.80, roughness: 0.52,
+    anisotropy: 0.68, anisotropyRotation: Math.PI / 2,
+    roughnessMap: BRUSHED_METAL.roughnessMap, normalMap: BRUSHED_METAL.normalMap,
+    normalScale: new THREE.Vector2(0.24, 0.24),
+  });
+  for (const cz of [-3.36, 3.36]) {
+    const bar = bevelBox(4.30, 0.32, 0.30, cuMat, 0.03);
+    bar.position.set(0, 0.0, cz); // y: -0.16 .. +0.16
     g.add(bar);
-    const via = cyl(0.22, 0.22, 0.85, cuMat, 20);
-    via.position.set(1.95, 1.48, cz);
+    const via = cyl(0.17, 0.17, 1.22, cuMat, 20);
+    via.position.set(2.00, 0.77, cz);
     g.add(via);
-    const pad = bevelBox(0.62, 0.14, 0.62, cuMat, 0.03);
-    pad.position.set(1.95, 1.95, cz);
+    const pad = bevelBox(0.50, 0.12, 0.50, cuMat, 0.025);
+    pad.position.set(2.00, 1.42, cz);
     g.add(pad);
   }
-  labels.push({ text: 'Contact', pos: new THREE.Vector3(2.35, 2.3, -2.6) });
+  labels.push({ text: 'Contact', pos: new THREE.Vector3(2.45, 1.90, -3.36) });
 
   // Stylized charge carriers streaming along the 3 fin channels.
-  // They ride just above each fin and arch smoothly over the conformal gate
-  // so the current path stays legible even where the opaque metal wraps the channel.
-  const electronMat = std(0x8df6ff, { emissive: ACCENT, emissiveIntensity: 2.3, roughness: 0.25 });
+  const electronMat = std(0x8df6ff, { emissive: ACCENT, emissiveIntensity: 2.1, roughness: 0.25 });
   const electrons = [];
   for (const fx of finXs) {
     for (let i = 0; i < 4; i++) {
-      const e = sphere(0.095, electronMat, 10);
-      e.position.set(fx, finH + 0.16, 0);
+      const e = sphere(0.085, electronMat, 10);
+      e.position.set(fx, finTop + 0.14, 0);
       g.add(e);
-      electrons.push({ mesh: e, offset: i * 0.25 + (fx + 1.5) * 0.08 });
+      electrons.push({ mesh: e, offset: i * 0.25 + (fx + 1.65) * 0.08 });
     }
   }
 
   const update = (t) => {
-    gateMat.emissiveIntensity = 0.08 + 0.08 * Math.sin(t * 2.5);
+    gateMat.emissiveIntensity = 0.04 + 0.05 * Math.sin(t * 2.5);
     for (const e of electrons) {
       const prog = (t * 0.34 + e.offset) % 1;
-      const z = -3.1 + prog * 6.2;
+      const z = -3.15 + prog * 6.30;
       e.mesh.position.z = z;
-      // Smoothly lift over the conformal gate crest so carriers never clip into the metal
-      const gateArch = Math.abs(z) < 1.35 ? Math.pow(Math.cos((z / 1.35) * (Math.PI / 2)), 1.6) : 0;
-      e.mesh.position.y = (finH + 0.16) + gateArch * 0.84;
+      const gateArch = Math.abs(z) < 1.22 ? Math.pow(Math.cos((z / 1.22) * (Math.PI / 2)), 1.6) : 0;
+      e.mesh.position.y = (finTop + 0.14) + gateArch * 0.34;
     }
   };
   return { group: g, labels, clickables, update };
