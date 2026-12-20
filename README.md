@@ -6,23 +6,23 @@ An interactive, **100% offline** 3D dive from a modern ATX motherboard down to a
 
 ## Highlights
 
-- **8 Interactive Hardware Scales:** Continuously scroll-zoom (or click glowing landmarks) from **The Motherboard → The CPU Package → The Silicon Die → Inside a Core → The Cache Hierarchy → Logic Gates → A Single Transistor (FinFET) → The Silicon Lattice** and scroll right back out.
-- **Plane-Angle-Matched Optical Cross-Zoom:** Preserves your exact camera azimuth and plane tilt across every adjacent dive with a GPU radial zoom-blur and scale-matched cross-dissolve — no abrupt angle snaps or black fade cuts.
+- **8 Interactive Hardware Scales:** Continuously scroll-zoom (or click landmarks) from **The Motherboard → The CPU Package → The Silicon Die → Inside a Core → The Cache Hierarchy → Logic Gates → A Single Transistor → The Silicon Lattice** and scroll right back out.
+- **Plane-Angle-Matched Optical Cross-Zoom:** Preserves your viewing angle across adjacent dives with a GPU radial zoom-blur and scale-matched cross-dissolve — no abrupt angle snaps or black fade cuts.
 - **100% Procedural PBR Graphics (Zero External Assets / Zero CDNs):**
   - Vendored **Three.js r160** with custom Macro Studio Softbox IBL, 4× MSAA `EffectComposer`, ACES filmic tone mapping, restrained bloom, and dynamic per-level shadow frustums.
-  - Procedural 2K PCB textures with Sobel tangent-space normal maps, clearcoat solder mask, baked contact AO, brushed anisotropic metals, thin-film iridescent silicon, and micro-beveled geometry.
-  - Physically grounded hardware details: 13-phase VRM with `R22` chokes & copper heatpipe, laser-etched LGA CPU lid, `A0` 7-segment POST display, exposed M.2 NVMe SSD, 180-ball gold BGA underside array, multi-block CPU die floorplan with 8 L3 SRAM slices, and a tri-gate conformal FinFET with recessed source/drain pockets.
+  - Procedural 2K PCB textures with Sobel tangent-space normal maps, clearcoat solder mask, baked contact AO, brushed anisotropic metals (`MeshPhysicalMaterial.anisotropy`), thin-film iridescent silicon, and micro-beveled geometry.
+  - Physically grounded hardware details: 13-phase VRM with `R22` chokes & mounted copper heatpipe, laser-etched brushed-nickel LGA CPU lid, `A0.` 7-segment POST display, exposed M.2 NVMe SSD, 180-ball solid gold BGA underside array, multi-block CPU die floorplan with 8 L3 SRAM slices, and a conformal tri-gate FinFET with recessed source/drain pockets.
 - **Local-First AI Guide + Offline Fallback:** Connects to any local OpenAI-compatible LLM server (e.g. `llama-server` or Basalt on `:8080`) for live `Simple` / `Deep` explanations and Q&A — and automatically switches to built-in `Simple` / `Deep` narrations and topic Q&A when running without an LLM or hosted statically.
 
 ## Gallery
 
-| The CPU Package (Delidded + 180-Ball Gold BGA) | The Silicon Die Floorplan |
+| The CPU Package (Delidded) | Package Underside (180-Ball Gold BGA) |
 | :---: | :---: |
-| ![The CPU Package](docs/screenshots/package.png) | ![The Silicon Die](docs/screenshots/die.png) |
+| ![The CPU Package](docs/screenshots/package.png) | ![180-Ball Gold BGA Underside](docs/screenshots/bga.png) |
 
-| A Single Transistor (Tri-Gate Conformal FinFET) |
-| :---: |
-| ![A Single Transistor (FinFET)](docs/screenshots/finfet.png) |
+| The Silicon Die Floorplan | A Single Transistor (Conformal Tri-Gate FinFET) |
+| :---: | :---: |
+| ![The Silicon Die](docs/screenshots/die.png) | ![A Single Transistor (FinFET)](docs/screenshots/finfet.png) |
 
 ## Quick Start
 
@@ -62,7 +62,7 @@ python -m http.server 8010 --directory frontend
 - **Drag:** Orbit around the current hardware level (try orbiting underneath the CPU Package to inspect the 14×14 gold BGA matrix and underside decoupling cavity).
 - **Scroll In Deeply:** Smoothly dive into the next scale level all the way from the motherboard to the FinFET and silicon lattice.
 - **Scroll Out:** Seamlessly climb back up through the parent levels.
-- **Click Highlighted Landmarks:** Dive directly into the CPU, Silicon Die, highlighted Core, Load/Store unit, Cache Core, Logic Gates, or FinFET Fin.
+- **Click Landmarks to Dive:** Click the CPU, Silicon Die, highlighted Core, Load/Store unit, Cache Core, Logic Gates, or FinFET Fin to step inward.
 - **Bottom Bar:** Jump to any level, toggle **Tour** mode, or switch the AI Guide between **Simple** and **Deep** depth.
 
 ## Project Layout
