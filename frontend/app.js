@@ -347,61 +347,94 @@ const SILICON_MICRO = buildSiliconMicroMaps();
 // ---------------------------------------------------------------------------
 // Procedural surface textures (100% offline, no external assets)
 // ---------------------------------------------------------------------------
-function makeCpuIhsTexture() {
+function makeCpuIhsTextures() {
   const S = 512;
-  const c = document.createElement('canvas');
-  c.width = S; c.height = S;
-  const ctx = c.getContext('2d');
+  const colC = document.createElement('canvas');
+  colC.width = S; colC.height = S;
+  const ctx = colC.getContext('2d');
 
-  // Brushed nickel-plated copper base
-  ctx.fillStyle = '#bcc5d0';
+  const roughC = document.createElement('canvas');
+  roughC.width = S; roughC.height = S;
+  const rctx = roughC.getContext('2d');
+
+  const bumpC = document.createElement('canvas');
+  bumpC.width = S; bumpC.height = S;
+  const bctx = bumpC.getContext('2d');
+
+  // Brushed nickel-plated copper base with horizontal directional grain
+  ctx.fillStyle = '#aeb8c4';
   ctx.fillRect(0, 0, S, S);
+  rctx.fillStyle = '#4c4c4c'; // smooth brushed nickel (~0.30 roughness)
+  rctx.fillRect(0, 0, S, S);
+  bctx.fillStyle = '#888888';
+  bctx.fillRect(0, 0, S, S);
+
   let seed = 4242;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   for (let y = 0; y < S; y++) {
-    const v = Math.round(176 + rand() * 22);
+    const v = Math.round(162 + rand() * 26);
     ctx.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
     ctx.fillRect(0, y, S, 1);
+    const rv = Math.round(62 + rand() * 34);
+    rctx.fillStyle = `rgb(${rv},${rv},${rv})`;
+    rctx.fillRect(0, y, S, 1);
+    const bv = Math.round(126 + rand() * 18);
+    bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+    bctx.fillRect(0, y, S, 1);
   }
 
-  // Subtle chamfer perimeter border
-  ctx.strokeStyle = 'rgba(70, 82, 98, 0.35)';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(24, 24, S - 48, S - 48);
+  // Helper to laser-etch marks simultaneously into albedo (dark annealed),
+  // roughness (matte ablated ~0.86), and height (recessed groove for Sobel normal)
+  const etch = (fn) => {
+    ctx.save(); ctx.fillStyle = '#242c38'; ctx.strokeStyle = '#323c4c'; fn(ctx); ctx.restore();
+    rctx.save(); rctx.fillStyle = '#dcdcdc'; rctx.strokeStyle = '#d0d0d0'; fn(rctx); rctx.restore();
+    bctx.save(); bctx.fillStyle = '#383838'; bctx.strokeStyle = '#484848'; fn(bctx); bctx.restore();
+  };
 
-  // Pin-1 alignment triangle in back-left corner
-  ctx.fillStyle = 'rgba(65, 76, 92, 0.72)';
-  ctx.beginPath();
-  ctx.moveTo(46, 46);
-  ctx.lineTo(94, 46);
-  ctx.lineTo(46, 94);
-  ctx.closePath();
-  ctx.fill();
+  // Chamfered perimeter laser rule + Pin-1 corner triangle
+  etch((g2d) => {
+    g2d.lineWidth = 6;
+    g2d.strokeRect(24, 24, S - 48, S - 48);
+    g2d.beginPath();
+    g2d.moveTo(44, 44);
+    g2d.lineTo(100, 44);
+    g2d.lineTo(44, 100);
+    g2d.closePath();
+    g2d.fill();
+  });
 
-  // Laser-etched industrial CPU typography
-  ctx.fillStyle = 'rgba(42, 50, 62, 0.78)';
-  ctx.font = 'bold 34px monospace';
-  ctx.fillText('SILICON ATLAS', 96, 178);
-  ctx.font = 'bold 46px monospace';
-  ctx.fillText('SA-9900X', 96, 242);
-  ctx.font = '24px monospace';
-  ctx.fillText('3.80GHz  16C / 32T', 96, 294);
-  ctx.font = '19px monospace';
-  ctx.fillStyle = 'rgba(52, 62, 76, 0.65)';
-  ctx.fillText('DIFFUSED IN SILICON  2648A', 96, 338);
+  // High-contrast laser-etched CPU typography
+  etch((g2d) => {
+    g2d.font = 'bold 38px monospace';
+    g2d.fillText('SILICON ATLAS', 76, 178);
+    g2d.font = 'bold 52px monospace';
+    g2d.fillText('SA-9900X', 76, 244);
+    g2d.font = 'bold 24px monospace';
+    g2d.fillText('3.80GHz  16C / 32T', 76, 296);
+    g2d.font = 'bold 20px monospace';
+    g2d.fillText('DIFFUSED IN SILICON  2648A', 76, 342);
+  });
 
-  // Authentic tiny 2D DataMatrix laser code bottom-right
-  const dmX = 368, dmY = 368, cell = 7;
-  ctx.fillStyle = 'rgba(40, 48, 60, 0.72)';
+  // Authentic 2D DataMatrix laser code bottom-right
+  const dmX = 364, dmY = 364, cell = 7.5;
+  const dmBits = [];
   for (let r = 0; r < 11; r++) {
     for (let k = 0; k < 11; k++) {
       if (r === 10 || k === 0 || (r === 0 && k % 2 === 0) || (k === 10 && r % 2 === 1) || rand() > 0.48) {
-        ctx.fillRect(dmX + k * cell, dmY + r * cell, cell - 1, cell - 1);
+        dmBits.push([dmX + k * cell, dmY + r * cell]);
       }
     }
   }
+  etch((g2d) => {
+    for (const [dx, dy] of dmBits) g2d.fillRect(dx, dy, cell - 1, cell - 1);
+  });
 
-  return makeCanvasTex(c, true);
+  const normC = heightCanvasToNormalCanvas(bumpC, 3.0);
+  return {
+    map: makeCanvasTex(colC, true),
+    roughnessMap: makeCanvasTex(roughC, false),
+    normalMap: makeCanvasTex(normC, false),
+  };
 }
 
 function makeCoinBatteryTexture() {
@@ -839,27 +872,53 @@ function makePcbTextures() {
   }
 
   // Baked Component Contact Ambient Occlusion
-  function contactShadowRect(x, z, w, d, blurPx = 22, alpha = 0.64) {
+  function contactShadowRect(x, z, w, d, blurPx = 24, alpha = 0.68) {
     c.save();
     c.shadowColor = `rgba(0, 0, 0, ${alpha})`;
     c.shadowBlur = blurPx;
-    c.fillStyle = `rgba(0, 0, 0, ${alpha * 0.72})`;
+    c.fillStyle = `rgba(0, 0, 0, ${alpha * 0.76})`;
     c.fillRect(toX(x - w / 2), toY(z - d / 2), w * scaleX, d * scaleY);
     c.restore();
   }
-  contactShadowRect(-0.8, -1.2, 7.2, 7.2, 26, 0.66);   // CPU socket
-  contactShadowRect(-1.1, -8.2, 10.4, 1.7, 24, 0.65);  // North VRM heatsink
-  contactShadowRect(-9.6, -2.5, 1.8, 6.4, 24, 0.65);   // West VRM heatsink
-  contactShadowRect(7.6, 6.8, 4.7, 4.1, 24, 0.64);     // Chipset heatsink
-  contactShadowRect(-13.7, -2.2, 2.2, 11.4, 26, 0.62); // Rear I/O stack
-  contactShadowRect(-1.0, 3.65, 6.5, 1.7, 14, 0.54);   // M.2 SSD
-  contactShadowRect(-2.8, 5.6, 9.3, 0.65, 14, 0.58);   // PCIe x16 #1
-  contactShadowRect(-2.8, 8.3, 9.3, 0.65, 14, 0.58);   // PCIe x16 #2
-  contactShadowRect(13.7, -2.2, 1.15, 4.65, 16, 0.58); // 24-pin ATX
-  contactShadowRect(12.2, -7.8, 1.45, 0.95, 12, 0.55); // POST debug LED
-  for (let i = 0; i < 4; i++) contactShadowRect(6.2 + i * 1.3, -1.6, 0.56, 11.9, 15, 0.56);
+  function contactShadowDisc(x, z, radW, alpha = 0.62) {
+    const px = toX(x), py = toY(z), pr = radW * scaleX;
+    const grad = c.createRadialGradient(px, py, pr * 0.3, px, py, pr * 1.55);
+    grad.addColorStop(0, `rgba(0,0,0,${alpha})`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = grad;
+    c.beginPath(); c.arc(px, py, pr * 1.55, 0, Math.PI * 2); c.fill();
+  }
+  contactShadowRect(-0.8, -1.2, 7.2, 7.2, 28, 0.70);   // CPU socket
+  contactShadowRect(-1.1, -8.2, 10.4, 1.7, 26, 0.68);  // North VRM heatsink
+  contactShadowRect(-9.6, -2.5, 1.8, 6.4, 26, 0.68);   // West VRM heatsink
+  contactShadowRect(7.6, 6.8, 4.7, 4.1, 26, 0.66);     // Chipset heatsink
+  contactShadowRect(-13.7, -2.2, 2.2, 11.4, 28, 0.66); // Rear I/O stack
+  contactShadowRect(-1.0, 3.65, 6.5, 1.7, 16, 0.56);   // M.2 SSD
+  contactShadowRect(-2.8, 5.6, 9.3, 0.65, 16, 0.62);   // PCIe x16 #1
+  contactShadowRect(-5.9, 7.0, 2.9, 0.62, 12, 0.56);   // PCIe x1
+  contactShadowRect(-2.8, 8.3, 9.3, 0.65, 16, 0.62);   // PCIe x16 #2
+  contactShadowRect(13.7, -2.2, 1.15, 4.65, 18, 0.62); // 24-pin ATX
+  contactShadowRect(-10.8, -8.5, 1.75, 1.1, 14, 0.58); // 8-pin EPS
+  contactShadowRect(13.7, 2.2, 0.9, 1.9, 14, 0.58);    // USB 3.0
+  contactShadowRect(12.2, -7.8, 1.45, 0.95, 14, 0.58); // POST debug LED
+  contactShadowRect(-10.4, 2.2, 1.55, 1.55, 14, 0.55); // Super I/O
+  contactShadowRect(-11.8, 6.2, 1.35, 1.35, 14, 0.55); // Audio shield
+  contactShadowDisc(3.3, 6.8, 1.0, 0.65);              // CR2032 battery holder
+  for (let i = 0; i < 4; i++) {
+    contactShadowRect(6.2 + i * 1.3, -1.6, 0.56, 11.9, 16, 0.60);
+    contactShadowRect(13.6, 5.2 + i * 0.92, 1.3, 0.8, 12, 0.56);
+  }
+  for (let i = 0; i < 8; i++) {
+    contactShadowRect(-5.2 + i * 1.12, -6.35, 0.72, 0.72, 10, 0.54);
+    contactShadowDisc(-5.2 + i * 1.12, -5.50, 0.28, 0.52);
+  }
+  for (let i = 0; i < 5; i++) {
+    contactShadowRect(-7.65, -4.0 + i * 1.08, 0.72, 0.72, 10, 0.54);
+    contactShadowDisc(-6.80, -4.0 + i * 1.08, 0.28, 0.52);
+    contactShadowDisc(-10.2, 5.2 + i * 0.84, 0.36, 0.58);
+  }
 
-  const normC = heightCanvasToNormalCanvas(bumpC, 2.7);
+  const normC = heightCanvasToNormalCanvas(bumpC, 3.6);
   return {
     map: makeCanvasTex(colC, true),
     roughnessMap: makeCanvasTex(roughC, false),
@@ -1041,41 +1100,49 @@ function buildBoard() {
   const labels = [];
   const clickables = [];
 
-  // Shared materials for realistic ATX hardware
-  const darkAnodized = phys(0x222732, {
-    metalness: 0.78, roughness: 0.4,
+  // Shared materials for realistic ATX hardware (varied metalness/roughness &
+  // true Three.js r160 MeshPhysicalMaterial anisotropy on brushed metals)
+  const darkAnodized = phys(0x202632, {
+    metalness: 0.82, roughness: 0.38,
+    anisotropy: 0.78, anisotropyRotation: 0,
     roughnessMap: BRUSHED_METAL.roughnessMap, normalMap: BRUSHED_METAL.normalMap,
-    normalScale: new THREE.Vector2(0.24, 0.24),
+    normalScale: new THREE.Vector2(0.28, 0.28),
   });
-  const finAnodized = phys(0x323a48, {
-    metalness: 0.84, roughness: 0.36,
+  const finAnodized = phys(0x323b4a, {
+    metalness: 0.86, roughness: 0.34,
+    anisotropy: 0.80, anisotropyRotation: Math.PI / 2,
     roughnessMap: BRUSHED_METAL.roughnessMap, normalMap: BRUSHED_METAL.normalMap,
-    normalScale: new THREE.Vector2(0.24, 0.24),
+    normalScale: new THREE.Vector2(0.28, 0.28),
   });
   const brushedSteel = phys(0xa8b3c0, {
-    metalness: 0.94, roughness: 0.34,
+    metalness: 0.94, roughness: 0.32,
+    anisotropy: 0.84, anisotropyRotation: 0,
     roughnessMap: BRUSHED_METAL.roughnessMap, normalMap: BRUSHED_METAL.normalMap,
-    normalScale: new THREE.Vector2(0.24, 0.24),
+    normalScale: new THREE.Vector2(0.26, 0.26),
   });
-  const mattePlastic = phys(0x14171e, { roughness: 0.46, metalness: 0.14, clearcoat: 0.22 });
-  const slatePlastic = phys(0x282f3c, { roughness: 0.44, metalness: 0.16, clearcoat: 0.2 });
-  const goldMat = phys(0xdfb84c, { metalness: 0.96, roughness: 0.18, clearcoat: 0.3 });
-  const copperMat = phys(0xc4773b, { metalness: 0.94, roughness: 0.26, clearcoat: 0.3 });
-  const icPkgMat = phys(0x161920, { roughness: 0.48, metalness: 0.12, clearcoat: 0.18 });
+  const mattePlastic = phys(0x13161d, { roughness: 0.56, metalness: 0.05, clearcoat: 0.12 });
+  const slatePlastic = phys(0x262d3a, { roughness: 0.50, metalness: 0.08, clearcoat: 0.14 });
+  const goldMat = phys(0xdfb84c, { metalness: 0.96, roughness: 0.18, clearcoat: 0.28 });
+  const copperMat = phys(0xc47538, {
+    metalness: 0.94, roughness: 0.24,
+    anisotropy: 0.76, anisotropyRotation: Math.PI / 2,
+    clearcoat: 0.25,
+  });
+  const icPkgMat = phys(0x15181f, { roughness: 0.62, metalness: 0.06, clearcoat: 0.08 });
 
-  // 1. ATX PCB with glossy clearcoat solder mask, Sobel normal map & baked contact AO
+  // 1. ATX PCB with clearcoat solder mask, Sobel normal-mapped copper traces & contact AO
   const pcbTex = makePcbTextures();
-  const pcbSideMat = std(0x163824, { roughness: 0.72, metalness: 0.08 });
-  const pcbBottomMat = std(0x072615, { roughness: 0.72, metalness: 0.08 });
+  const pcbSideMat = std(0x163824, { roughness: 0.76, metalness: 0.04 });
+  const pcbBottomMat = std(0x072615, { roughness: 0.74, metalness: 0.05 });
   const pcbTopMat = phys(0xffffff, {
     map: pcbTex.map,
     roughnessMap: pcbTex.roughnessMap,
     normalMap: pcbTex.normalMap,
-    normalScale: new THREE.Vector2(0.58, 0.58),
-    roughness: 0.82,
-    metalness: 0.18,
-    clearcoat: 0.78,
-    clearcoatRoughness: 0.2,
+    normalScale: new THREE.Vector2(0.95, 0.95),
+    roughness: 0.76,
+    metalness: 0.14,
+    clearcoat: 0.56,
+    clearcoatRoughness: 0.14,
   });
   const pcb = bevelBox(
     30, 0.6, 20,
@@ -1142,20 +1209,22 @@ function buildBoard() {
   g.add(cpuPkg);
   clickables.push(cpuPkg);
 
-  // Stepped IHS flange + clickable brushed nickel CPU IHS with laser etching
-  const ihsTex = makeCpuIhsTexture();
-  const cpuSideMat = phys(0xaeb8c4, {
-    metalness: 0.92, roughness: 0.36,
+  // Stepped brushed-nickel CPU IHS with laser-etched albedo, roughness & Sobel normal maps
+  // (zero full-lid emissive wash so it reads genuinely as laser-etched anisotropic metal!)
+  const ihsTex = makeCpuIhsTextures();
+  const cpuSideMat = phys(0xa4aebc, {
+    metalness: 0.94, roughness: 0.32,
+    anisotropy: 0.80, anisotropyRotation: 0,
     roughnessMap: BRUSHED_METAL.roughnessMap,
-    emissive: ACCENT, emissiveIntensity: 0.22,
   });
   const cpuTopMat = phys(0xffffff, {
-    map: ihsTex,
-    metalness: 0.88, roughness: 0.34,
-    roughnessMap: BRUSHED_METAL.roughnessMap, normalMap: BRUSHED_METAL.normalMap,
-    normalScale: new THREE.Vector2(0.18, 0.18),
-    clearcoat: 0.24, clearcoatRoughness: 0.22,
-    emissive: ACCENT, emissiveIntensity: 0.2,
+    map: ihsTex.map,
+    roughnessMap: ihsTex.roughnessMap,
+    normalMap: ihsTex.normalMap,
+    normalScale: new THREE.Vector2(0.65, 0.65),
+    metalness: 0.90, roughness: 0.62,
+    anisotropy: 0.86, anisotropyRotation: 0,
+    clearcoat: 0.14, clearcoatRoughness: 0.26,
   });
   const cpu = bevelBox(
     4.9, 0.64, 5.1,
@@ -1164,16 +1233,21 @@ function buildBoard() {
   );
   cpu.position.set(cpuX, 0.94, cpuZ);
   cpu.userData.goTo = 'package';
-  cpu.userData.emissiveScale = 0.36;
   g.add(cpu);
   clickables.push(cpu);
 
   // Subtle glowing cyan perimeter accent frame signaling the clickable CPU
-  const cpuGlowMat = std(ACCENT, { emissive: ACCENT, emissiveIntensity: 1.0, roughness: 0.25 });
+  // (pulses cleanly around the IHS base without washing out the etched metal top)
+  const cpuGlowMat = std(ACCENT, { emissive: ACCENT, emissiveIntensity: 0.9, roughness: 0.25 });
   const cgN = box(5.1, 0.05, 0.07, cpuGlowMat); cgN.position.set(cpuX, 0.62, cpuZ - 2.62);
   const cgS = box(5.1, 0.05, 0.07, cpuGlowMat); cgS.position.set(cpuX, 0.62, cpuZ + 2.62);
   const cgW = box(0.07, 0.05, 5.3, cpuGlowMat); cgW.position.set(cpuX - 2.52, 0.62, cpuZ);
   const cgE = box(0.07, 0.05, 5.3, cpuGlowMat); cgE.position.set(cpuX + 2.52, 0.62, cpuZ);
+  for (const bar of [cgN, cgS, cgW, cgE]) {
+    bar.userData.goTo = 'package';
+    bar.userData.emissiveScale = 1.45;
+    clickables.push(bar);
+  }
   g.add(cgN, cgS, cgW, cgE);
   labels.push({ text: 'CPU \u2014 click to dive in', pos: new THREE.Vector3(cpuX, 2.75, cpuZ - 0.6) });
 
@@ -1222,7 +1296,11 @@ function buildBoard() {
   const chokeTopMat = phys(0xffffff, { map: chokeTopTex, roughness: 0.42, metalness: 0.34, clearcoat: 0.22 });
   const chokeMats = [chokeSideMat, chokeSideMat, chokeTopMat, chokeSideMat, chokeSideMat, chokeSideMat];
   const chokeGeo = createBevelBoxGeo(0.68, 0.52, 0.68, 0.06);
-  const polyCanMat = phys(0xbcc6d2, { metalness: 0.94, roughness: 0.24, roughnessMap: BRUSHED_METAL.roughnessMap });
+  const polyCanMat = phys(0xbcc6d2, {
+    metalness: 0.94, roughness: 0.26,
+    anisotropy: 0.72, anisotropyRotation: 0,
+    roughnessMap: BRUSHED_METAL.roughnessMap,
+  });
   const polyCapMark = phys(0x234078, { roughness: 0.38, metalness: 0.2 });
   const addVrmPhase = (cx, cz, capDx, capDz) => {
     const ch = new THREE.Mesh(chokeGeo, chokeMats);
