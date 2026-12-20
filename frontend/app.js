@@ -75,8 +75,10 @@ function buildStudioEnvironment() {
   panel(12, 6, 0xffd296, 2.5, [15, 4, -8]);
   // Subtle cool front fill so front-facing metals keep form without washing out
   panel(14, 7, 0xb8d0f2, 1.15, [-3, 4.5, 16]);
-  // Subtle dark-slate bounce floor (prevents underside metals from going pitch black)
-  panel(30, 30, 0x1b2638, 0.75, [0, -10, 0]);
+  // Warm-slate studio bounce floor so underside metallic BGA balls catch rich
+  // solid 3D gold reflections instead of dark black centers when orbited below.
+  panel(36, 36, 0x3b4d68, 1.45, [0, -10, 0]);
+  panel(18, 18, 0xffe4b8, 1.15, [6, -9, 6]);
 
   return envScene;
 }
@@ -1280,15 +1282,23 @@ function buildBoard() {
   vrmW.position.set(-9.6, 0.44, -2.5);
   g.add(vrmW);
 
-  // Gleaming copper heatpipe joining West & North VRM heatsinks
+  // Gleaming copper heatpipe seated cleanly INTO both VRM heatsink mount blocks
+  // (buried inside each heatsink core with machined retaining clamp saddles —
+  // zero floating or disconnected pipe ends).
   const hpCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-9.6, 1.05, -0.4),
-    new THREE.Vector3(-9.6, 1.15, -5.8),
-    new THREE.Vector3(-8.4, 1.18, -7.8),
-    new THREE.Vector3(-5.8, 1.15, -8.2),
-    new THREE.Vector3(3.2, 1.05, -8.2),
+    new THREE.Vector3(-9.6, 0.62, -0.35),
+    new THREE.Vector3(-9.6, 0.76, -5.25),
+    new THREE.Vector3(-8.8, 0.82, -7.45),
+    new THREE.Vector3(-6.0, 0.76, -8.2),
+    new THREE.Vector3(3.15, 0.62, -8.2),
   ]);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(hpCurve, 28, 0.16, 12, false), copperMat));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(hpCurve, 32, 0.16, 14, false), copperMat));
+  // Machined heatpipe mounting collars anchoring both ends cleanly into the VRM blocks
+  const hpClampW = bevelBox(0.76, 0.44, 0.56, darkAnodized, 0.04);
+  hpClampW.position.set(-9.6, 0.64, -0.45);
+  const hpClampN = bevelBox(0.56, 0.44, 0.76, darkAnodized, 0.04);
+  hpClampN.position.set(3.05, 0.64, -8.2);
+  g.add(hpClampW, hpClampN);
 
   // 13-Phase VRM Ferrite R22 Chokes + DrMOS Power Stages + Polymer Caps (North + West)
   const chokeTopTex = makeChokeTopTexture();
@@ -1730,10 +1740,20 @@ function buildPackage() {
   const labels = [];
   const clickables = [];
 
-  // Multi-layer organic substrate with glossy clearcoat & radial escape normal map
+  // Multi-layer organic substrate with glossy clearcoat, radial escape normal map,
+  // and painted copper-core strata along the side face (zero protruding overlay
+  // geometry, eliminating stray perimeter edges from underside angles).
   const subTex = makeSubstrateTextures();
-  const subSideMat = std(0x173e29, { roughness: 0.62, metalness: 0.12 });
-  const subBottomMat = std(0x0d2f1d, { roughness: 0.6, metalness: 0.15 });
+  const sideC = document.createElement('canvas');
+  sideC.width = 16; sideC.height = 64;
+  const sctx = sideC.getContext('2d');
+  sctx.fillStyle = '#153b27';
+  sctx.fillRect(0, 0, 16, 64);
+  sctx.fillStyle = '#b48d3a';
+  sctx.fillRect(0, 29, 16, 6);
+  const subSideTex = makeCanvasTex(sideC, true);
+  const subSideMat = phys(0xffffff, { map: subSideTex, roughness: 0.56, metalness: 0.24 });
+  const subBottomMat = phys(0x0d2f1d, { roughness: 0.58, metalness: 0.16, clearcoat: 0.35 });
   const subTopMat = phys(0xffffff, {
     map: subTex.map,
     roughnessMap: subTex.roughnessMap,
@@ -1751,11 +1771,6 @@ function buildPackage() {
   );
   sub.position.y = -0.36; // top at y = 0, bottom at y = -0.72
   g.add(sub);
-
-  // Subtle gold copper core stripe along the substrate edge (multi-layer PCB look)
-  const layerStripe = box(11.02, 0.065, 11.02, phys(0xb08b38, { metalness: 0.88, roughness: 0.28 }));
-  layerStripe.position.y = -0.36;
-  g.add(layerStripe);
 
   // Gold Pin-1 marker on top-back-left corner
   const pin1 = cyl(0.28, 0.28, 0.08, phys(0xe0bc54, { metalness: 0.95, roughness: 0.18, clearcoat: 0.3 }), 20);
@@ -1846,36 +1861,43 @@ function buildPackage() {
     }
   }
 
-  const goldPadMat = phys(0xd4aa42, { metalness: 0.95, roughness: 0.22 });
-  const goldBallMat = phys(0xe6c462, { metalness: 0.97, roughness: 0.14, clearcoat: 0.35, clearcoatRoughness: 0.12 });
-  const padGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.08, 14);
-  const colGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.34, 14);
-  const ballGeo = new THREE.SphereGeometry(0.22, 16, 14);
+  // Solid oblate/squashed-sphere gold BGA balls seated on flush circular UBM pads
+  // (no hollow-looking cylinder shafts; balanced roughness + warm underside bounce
+  // so every ball reads as solid 3D gold from both side and underside views).
+  const goldPadMat = phys(0xcfa33a, { metalness: 0.86, roughness: 0.30 });
+  const goldBallMat = phys(0xe8c258, {
+    metalness: 0.84, roughness: 0.26,
+    clearcoat: 0.28, clearcoatRoughness: 0.16,
+  });
+  const padGeo = new THREE.SphereGeometry(0.24, 16, 10);
+  const ballGeo = new THREE.SphereGeometry(0.25, 18, 14);
 
   const pads = new THREE.InstancedMesh(padGeo, goldPadMat, bgaCoords.length);
-  const cols = new THREE.InstancedMesh(colGeo, goldPadMat, bgaCoords.length);
   const balls = new THREE.InstancedMesh(ballGeo, goldBallMat, bgaCoords.length);
 
   bgaCoords.forEach(([bx, bz], i) => {
     dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.position.set(bx, -0.76, bz);
+    // Flush squashed half-sphere solder-mask pad fillet against substrate bottom
+    dummy.position.set(bx, -0.73, bz);
+    dummy.scale.set(1.0, 0.24, 1.0);
     dummy.updateMatrix();
     pads.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(bx, -0.94, bz);
-    dummy.updateMatrix();
-    cols.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(bx, -1.16, bz);
-    dummy.scale.set(1, 0.86, 1);
+    // Solid oblate gold BGA solder ball
+    dummy.position.set(bx, -0.92, bz);
+    dummy.scale.set(1.0, 0.82, 1.0);
     dummy.updateMatrix();
     balls.setMatrixAt(i, dummy.matrix);
   });
   pads.instanceMatrix.needsUpdate = true;
-  cols.instanceMatrix.needsUpdate = true;
   balls.instanceMatrix.needsUpdate = true;
-  g.add(pads, cols, balls);
+  g.add(pads, balls);
+
+  // Subtle underside fill light local to the package so orbiting underneath
+  // illuminates the 180-ball gold BGA matrix and central cavity capacitors evenly.
+  const underFill = new THREE.DirectionalLight(0xffe9c6, 0.75);
+  underFill.position.set(-4, -12, 5);
+  g.add(underFill);
 
   // Underside central cavity MLCC capacitors (visible when orbiting below)
   const underCaps = [];
