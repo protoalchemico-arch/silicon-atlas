@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Silicon Atlas — from motherboard to transistor</title>
+<link rel="stylesheet" href="styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/"
+  }
+}
+</script>
+</head>
+<body>
+  <!-- Three.js canvas is inserted here -->
+  <div id="scene"></div>
+  <!-- 3D-projected HTML labels are inserted here -->
+  <div id="labels"></div>
+
+  <div id="overlay">
+    <header id="topbar" class="panel">
+      <div class="brand">
+        <div class="brand-title">Silicon Atlas</div>
+        <div class="brand-sub">a guided dive from motherboard to transistor</div>
+      </div>
+      <div class="topbar-right">
+        <div id="health" class="pill" title="Local model status">
+          <span class="dot"></span><span id="health-text">checking…</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="levelbar" class="panel">
+      <button id="btn-prev" class="icon-btn" title="Previous level">&#8249;</button>
+      <div id="level-name">The Motherboard</div>
+      <button id="btn-next" class="icon-btn" title="Next level">&#8250;</button>
+      <div id="level-dots"></div>
+      <button id="btn-tour" class="pill-btn" title="Auto-play a guided tour">&#9654; Tour</button>
+      <button id="btn-reset" class="pill-btn" title="Back to the board">&#8682; Board</button>
+    </div>
+
+    <aside id="guide" class="panel">
+      <div class="guide-head">
+        <div class="guide-title">AI Guide</div>
+        <div class="depth-toggle" role="group" aria-label="Explanation depth">
+          <button id="depth-simple" class="depth-btn active">Simple</button>
+          <button id="depth-deep" class="depth-btn">Deep</button>
+        </div>
+      </div>
+      <div id="guide-log" class="guide-log"></div>
+      <form id="ask-form" class="ask-form">
+        <input id="ask-input" type="text" placeholder="Ask about what you're seeing&hellip;" autocomplete="off" />
+        <button id="ask-send" type="submit" class="pill-btn">Ask</button>
+      </form>
+    </aside>
+
+    <div id="hint" class="hint">drag to rotate &middot; scroll to zoom &middot; click the glowing chip to dive in</div>
+  </div>
+
+  <div id="transition"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
