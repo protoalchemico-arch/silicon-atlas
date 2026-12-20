@@ -118,6 +118,9 @@ frontend/
 
 ## Testing notes
 
+- The project is a git repo; the initial commit is the verified pre-handoff
+  baseline. Review every change with `git diff`; `git checkout -- .` restores
+  the baseline if something breaks.
 - Append `?debug=1` to expose `window.__atlas`
   (`goToLevel`, `next`, `prev`, `camera`, `scene`, `controls`,
   `clickables`, `current`). Inert in normal use.
