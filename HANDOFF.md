@@ -144,7 +144,7 @@ frontend/
 
 - `POST /api/narrate` `{"level_id": "...", "depth": "simple"|"deep"}` ->
   `{"text": "..."}` — streams a guide monologue for the level.
-- `POST /api/ask` `{"level_id", "depth", "question"}` -> `{"text": "..."}`.
+- `POST /api/ask` `{"level_id", "depth", "question"}` -> `{"answer": "..."}`.
 - Narration is typed out client-side; the typewriter in the guide box is
   intentional.
 
