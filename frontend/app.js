@@ -2696,8 +2696,8 @@ const LEVEL_DEFS = [
   },
   {
     id: 'core', name: 'Inside a Core', build: buildCore, shadowExtent: 10,
-    cam: { pos: [0, 8.6, 12.6], target: [0, 0.7, 0] },
-    diveTarget: [3.9, 0.7, 0], diveInDist: 5.5, diveOutDist: 25.0, minDist: 3.8, maxDist: 30,
+    cam: { pos: [0, 10.6, 15.5], target: [0, 0.7, 0] },
+    diveTarget: [3.9, 0.7, 0], diveInDist: 6.4, diveOutDist: 29.0, minDist: 4.4, maxDist: 35,
   },
   {
     id: 'cache', name: 'The Cache Hierarchy', build: buildCache, shadowExtent: 8,
@@ -2909,6 +2909,7 @@ function goToLevel(index, dir = null) {
 
   if (zoomHintActive) {
     hintEl.classList.add('hidden');
+    hintEl.classList.remove('dive-prompt');
     zoomHintActive = false;
   }
 
@@ -3292,14 +3293,16 @@ const snapRT = new THREE.WebGLRenderTarget(
   { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }
 );
 const snapCopyScene = new THREE.Scene();
-const snapCopyCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const snapCopyCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
 const snapCopyMat = new THREE.ShaderMaterial({
   uniforms: { tSrc: { value: null } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tSrc, vUv); }',
   depthTest: false, depthWrite: false, toneMapped: false,
 });
-snapCopyScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), snapCopyMat));
+const snapCopyMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), snapCopyMat);
+snapCopyMesh.frustumCulled = false;
+snapCopyScene.add(snapCopyMesh);
 
 function captureComposerToSnap() {
   const prevRTS = composer.renderToScreen;
@@ -3473,13 +3476,16 @@ function animate() {
       if (def.diveInDist && dist < def.diveInDist * 1.42 && currentIndex < LEVEL_DEFS.length - 1) {
         hintEl.textContent = 'Keep scrolling in to dive into ' + LEVEL_DEFS[currentIndex + 1].name + ' \u2193';
         hintEl.classList.remove('hidden');
+        hintEl.classList.add('dive-prompt');
         zoomHintActive = true;
       } else if (def.diveOutDist && dist > def.diveOutDist * 0.80 && currentIndex > 0) {
         hintEl.textContent = 'Keep scrolling out to return to ' + LEVEL_DEFS[currentIndex - 1].name + ' \u2191';
         hintEl.classList.remove('hidden');
+        hintEl.classList.add('dive-prompt');
         zoomHintActive = true;
       } else if (zoomHintActive) {
         hintEl.classList.add('hidden');
+        hintEl.classList.remove('dive-prompt');
         zoomHintActive = false;
       }
     }
